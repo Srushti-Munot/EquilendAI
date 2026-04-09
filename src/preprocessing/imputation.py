@@ -9,3 +9,16 @@ def clean_data(df: pd.DataFrame) -> pd.DataFrame:
         df['repayment_history_pct'].median() if not df['repayment_history_pct'].isna().all() else 0
     )
     return df
+
+def remove_outliers_iqr(df: pd.DataFrame, columns: list) -> pd.DataFrame:
+    """
+    Removes outliers using IQR method.
+    """
+    for col in columns:
+        Q1 = df[col].quantile(0.25)
+        Q3 = df[col].quantile(0.75)
+        IQR = Q3 - Q1
+        lower = Q1 - 1.5 * IQR
+        upper = Q3 + 1.5 * IQR
+        df = df[(df[col] >= lower) & (df[col] <= upper)]
+    return df

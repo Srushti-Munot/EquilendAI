@@ -3,6 +3,7 @@ import pandas as pd
 import numpy as np
 from src.preprocessing.imputation import clean_data
 from src.preprocessing.feature_engineering import engineer_features
+from src.preprocessing.imputation import remove_outliers_iqr
 
 def test_clean_data_handles_all_missing_utility():
     df = pd.DataFrame({
@@ -24,3 +25,15 @@ def test_engineer_features_high_income():
     })
     result = engineer_features(df)
     assert result['income_to_utility_ratio'].values[0] > 0
+
+
+    
+
+def test_remove_outliers_iqr():
+    df = pd.DataFrame({
+        'monthly_income': [50000, 52000, 48000, 51000, 999999999],
+        'utility_bill_average': [2500, 2600, 2400, 2500, 2500],
+        'repayment_history_pct': [80, 75, 85, 90, 80],
+    })
+    result = remove_outliers_iqr(df, ['monthly_income'])
+    assert 999999999 not in result['monthly_income'].values
