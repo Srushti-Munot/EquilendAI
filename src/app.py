@@ -4,6 +4,7 @@ import pandas as pd
 import numpy as np
 import time
 import os
+import subprocess
 
 from models.train_rf import train_baseline_model, evaluate_model
 from models.train_xgb import train_advanced_model, evaluate_advanced_model
@@ -20,20 +21,13 @@ def load_data():
     return pd.read_csv(DATA_PATH)
 
 def preprocess(data):
-    # 1. Feature Engineering (Adding logic to help the model learn faster)
-    # Ratio of utility bills to income - high ratio often indicates risk
     data['bill_to_income_ratio'] = data['utility_bill_average'] / (data['monthly_income'] + 1)
     
     X = data.drop("default_status", axis=1)
     y = data["default_status"]
 
-    # 2. Categorical Encoding
     X = pd.get_dummies(X, drop_first=True)
-    
-    # 3. Sanitize column names for XGBoost
     X.columns = [c.replace('[', '_').replace(']', '_').replace('<', '_') for c in X.columns]
-
-    # 4. Handle missing values
     X = X.fillna(X.mean())
 
     return X, y
@@ -46,6 +40,20 @@ def main():
 
     menu = ["New Application", "Dashboard", "Audit Logs"]
     choice = st.sidebar.selectbox("Navigation", menu)
+
+    # --- Unit Test Runner ---
+    st.sidebar.markdown("---")
+    if st.sidebar.button("🧪 Run Unit Tests"):
+        result = subprocess.run(
+            ["python", "-m", "pytest", "tests/test_preprocessing.py", "-v", "--tb=short"],
+            capture_output=True, text=True, cwd=BASE_DIR
+        )
+        st.sidebar.markdown("### Test Results")
+        if result.returncode == 0:
+            st.sidebar.success("✅ All tests passed!")
+        else:
+            st.sidebar.error("❌ Some tests failed!")
+        st.sidebar.code(result.stdout)
 
     data = load_data()
     X, y = preprocess(data)
@@ -79,7 +87,6 @@ def main():
             with st.spinner('XGBoost Deep Scanning...'):
                 time.sleep(0.5)
 
-                # Construct input with same feature engineering as training
                 input_data = pd.DataFrame({
                     "monthly_income": [income],
                     "utility_bill_average": [utility_bill],
